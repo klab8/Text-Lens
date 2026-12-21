@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Text Lens｜文字数・文章チェック</title>
+<style>
+:root{color-scheme:light dark;--page:#f5f5f7;--card:#fff;--ink:#1d1d1f;--sub:#68686f;--line:#e7e7ec;--blue:#0066cc;--soft:#edf5ff;--row:#f2f2f7;--mark:#ffd34f66;--glass:#ffffffbd}
+@media(prefers-color-scheme:dark){:root{--page:#000;--card:#1c1c1e;--sub:#adadb5;--ink:#f5f5f7;--line:#39393e;--blue:#68afff;--soft:#153356;--row:#2c2c2e;--glass:#19191bc9}}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--page);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans","Yu Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+header,.line,nav,footer,button,.counts,.line label,.title,summary{display:flex;align-items:center;gap:10px}
+button,input,select{font:inherit;color:inherit;border:0;background:none}
+button,summary,select{cursor:pointer}
+button{color:var(--blue);font-weight:500;border-radius:22px;min-height:36px;padding:6px 12px;justify-content:center;transition:background .16s}
+button:hover{background:var(--soft)}
+button:active{opacity:.68}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2686ff80;outline-offset:2px}
+[hidden]{display:none!important}
+header{background:var(--glass);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-bottom:1px solid var(--line);height:68px;padding:0 max(4%,(100% - 1160px)/2)}
+header strong{font-size:22px;letter-spacing:-.85px}
+header>svg{filter:drop-shadow(0 2px 4px #007aff24)}
+header button{margin-left:auto;background:var(--soft);font-size:14px;gap:6px}
+main{width:min(92%,1160px);margin:32px auto;display:grid;grid-template-columns:minmax(0,1.95fr) minmax(335px,1fr);gap:0 24px;align-items:start}
+section{min-width:0}
+#workspace{position:sticky;top:18px}
+h1,h2{margin:0;font-size:23px;letter-spacing:-.7px;font-weight:650}
+.title{height:42px;margin:0 5px 12px;justify-content:space-between}
+.title button{padding:6px 5px;font-size:14px}
+.card{border-radius:23px;background:var(--card);box-shadow:0 2px 10px #10103305,0 0 0 1px #7777880c;overflow:hidden}
+.counts{padding:25px 0 20px;gap:0}
+.counts div{width:50%;text-align:center}
+.counts div+div{border-left:1px solid var(--line)}
+.counts label{display:block;color:var(--sub);font-size:13px;font-weight:500}
+output{font-size:clamp(30px,4vw,46px);font-weight:600;line-height:1.3;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+small{font-size:14px;margin-left:6px;color:var(--sub)}
+#goalBox{border-block:1px solid var(--line);padding:13px 22px}
+.line{flex-wrap:wrap;font-size:14px;gap:10px}
+.line label{gap:6px}
+select,input{font-size:16px;border-radius:10px;padding:7px 9px;background:var(--row);max-width:100%}
+input{width:92px;text-align:right;font-variant-numeric:tabular-nums}
+select{font-size:14px}
+#goalText{margin-left:auto;color:var(--blue);font-weight:500;font-variant-numeric:tabular-nums}
+progress{display:block;width:100%;border:0;height:6px;overflow:hidden;border-radius:10px;margin-top:13px;background:var(--row);accent-color:var(--blue)}
+progress::-webkit-progress-bar{background:var(--row)}
+progress::-webkit-progress-value{background:var(--blue);border-radius:10px}
+#area{position:relative}
+textarea,#mirror{display:block;width:100%;height:clamp(245px,43svh,620px);border:0;outline:0;overflow:auto;white-space:pre-wrap;overflow-wrap:break-word;tab-size:4;padding:24px 26px;resize:none;font:inherit;font-size:17px;line-height:1.95;letter-spacing:normal;background:transparent;color:inherit}
+textarea{position:relative}
+textarea:focus-visible{box-shadow:inset 0 0 0 2px #007aff50}
+textarea::placeholder{color:var(--sub)}
+#mirror{pointer-events:none;position:absolute;inset:0;color:transparent}
+mark,.find em{background:var(--mark);border-bottom:2px solid #e79507;font-style:normal;color:inherit}
+mark.zero{box-shadow:0 0 0 2px #e79507}
+nav{border-top:1px solid var(--line);padding:10px 16px;flex-wrap:wrap;gap:4px;font-size:14px}
+#note{margin-right:auto;min-width:0;overflow-wrap:anywhere;color:var(--sub);font-size:13px;flex:1 1 115px}
+#clear{color:#d33932}
+footer{justify-content:center;font-size:12px;color:var(--sub);margin:16px 0;gap:6px}
+footer svg{flex:none}
+#tabs>button{width:100%;padding:15px 17px;border-radius:0;gap:12px;justify-content:start;color:var(--ink);font-size:15px;text-align:left;position:relative}
+#tabs>button+button:before{content:"";position:absolute;left:60px;top:0;right:0;height:1px;background:var(--line)}
+#tabs>button:after,summary:after{content:"";width:7px;height:7px;border-top:2px solid #a4a4ab;border-right:2px solid #a4a4ab;transform:rotate(45deg);margin-right:3px;flex:none}
+#tabs>button[aria-expanded=true],#tabs>button:hover{background:var(--soft)}
+#tabs>button[aria-expanded=true]:after,details[open] summary:after{transform:rotate(135deg)}
+#tabs>button:focus-visible{outline-offset:-4px}
+#tabs b{margin-left:auto;color:var(--sub);font-weight:400;font-size:13px}
+#tabs .hit b{color:var(--blue);font-weight:600}
+.glyph{display:grid;place-items:center;border-radius:8px;width:31px;height:31px;flex:none;color:white;box-shadow:inset 0 1px 0 #ffffff36}
+#list{padding:12px;max-height:48svh;overflow:auto;border-bottom:1px solid var(--line)}
+#list p{font-size:13px;color:var(--sub);margin:4px 4px 10px}
+.find{display:block;text-align:left;width:100%;padding:11px 12px;border-radius:12px;overflow-wrap:anywhere;margin:6px 0;font-size:13px;background:var(--page)}
+.find span{display:block;white-space:pre-wrap;color:var(--ink);max-height:14em;overflow:auto;font-size:14px;margin-top:4px}
+.find.selected{box-shadow:inset 0 0 0 1px var(--blue);background:var(--soft)}
+#ranking .find{display:flex}#ranking .find b{flex:1;min-width:0;color:var(--ink)}#ranking .find em{background:none;border:0}
+#ranking i{height:4px;display:block;margin-top:4px;background:var(--blue);border-radius:2px}
+#prefs{margin-top:15px;border-radius:18px}
+summary{list-style:none;justify-content:space-between;padding:16px 20px;font-size:14px}
+summary::-webkit-details-marker{display:none}
+#prefs .line{padding:0 18px 16px}
+#prefs .line label{width:100%;justify-content:space-between}
+#prefs small{font-size:12px;margin:0}
+@media(max-width:850px){main{grid-template-columns:1fr;max-width:670px;margin:16px auto}#workspace{position:static}header{height:58px}header strong{font-size:20px}.title{margin-bottom:7px}h1,h2{font-size:21px}.counts{padding:16px 0}.card{border-radius:19px}#goalBox{padding:10px 14px}textarea,#mirror{height:clamp(210px,32svh,380px);padding:15px 17px;font-size:16px}footer{margin:12px 0 17px}#tabs>button{padding:12px 16px}#goalText{margin:0}.line{justify-content:space-between;gap:6px}nav{padding:8px 10px}nav button{padding:6px 9px}#note:not(:empty){flex-basis:100%}#tabs>button{gap:9px}}
+@media(max-height:750px){#workspace{position:static}}
+</style>
+</head>
+<body>
+<header>
+<svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="tile" x2=".3" y2="1"><stop stop-color="#52c6ff"/><stop offset="1" stop-color="#0958ee"/></linearGradient></defs><rect width="40" height="40" rx="11" fill="url(#tile)"/><g fill="none" stroke="white" stroke-width="2.8" stroke-linecap="round"><path d="M9 10h19M9 17h9M9 24h6"/><circle cx="25" cy="23" r="5.8"/><path d="m29.5 27.5 4 4"/></g></svg>
+<strong>Text Lens</strong>
+<button id="demo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v6h5M9 13h7m-7 4h5"/></svg>例文で試す</button>
+</header>
+<main>
+<section id="workspace">
+<div class="title"><h1>文字数</h1><button id="copy" disabled><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="8" y="8" width="12" height="14" rx="2.5"/><path d="M5 16H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>コピー</button></div>
+<div class="card">
+<div class="counts">
+<div><label for="compact">空白・改行を除く</label><output id="compact" for="bodyText">0</output><small>字</small></div>
+<div><label for="total">空白・改行を含む</label><output id="total" for="bodyText">0</output><small>字</small></div>
+</div>
+<div id="goalBox">
+<div class="line"><label>目標<input type="number" min="1" max="99999999" step="1" inputmode="numeric" id="goal" placeholder="任意">字</label>
+<select id="basis" aria-label="目標に使う文字数"><option value="trim">空白・改行を除く</option><option value="all">空白・改行を含む</option></select>
+<span id="goalText"></span></div>
+<progress id="meter" max="100" value="0" aria-label="文字数の達成率" hidden></progress>
+</div>
+<div id="area"><div id="mirror" aria-hidden="true"></div><textarea id="bodyText" aria-label="文字数を数える文章" placeholder="ここに文章を入力、または貼り付けてください。" spellcheck="false" autocomplete="off" autocorrect="off"></textarea></div>
+<nav><span id="note" role="status"></span><button id="prev" aria-label="前の長文" hidden>前へ</button><button id="next" aria-label="次の長文" hidden>次へ</button><button id="release" hidden>解除</button><button type="button" id="clear" disabled>クリア</button></nav></div>
+<footer><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 10h14v11H5zM8 10V7a4 4 0 018 0v3M12 14v3"/></svg>端末内でチェックします。本文は送信・保存しません。</footer>
+</section>
+<section id="checks" aria-label="文章チェック">
+<div class="title"><h2>文章チェック</h2></div>
+<div class="card" id="tabs"></div>
+<div id="list" hidden></div>
+<details id="prefs" class="card"><summary>長文の設定</summary>
+<div class="line"><label>一文の長さの目安 <span><input id="limit" type="number" value="80" min="1" max="99999" inputmode="numeric"> 字</span></label>
+<small>目安を超えた文を「一文の長さ」に表示します。</small></div>
+</details>
+</section>
+</main>
+<script>
+const input = document.getElementById('bodyText');
+const clearButton = document.getElementById('clear');
+const compact = document.getElementById('compact');
+const total = document.getElementById('total');
+const format = new Intl.NumberFormat('ja-JP');
+
+const $ = id => document.getElementById(id);
+const categories = ['繰り返し表現','文体','口語表現','不可視文字','一文の長さ','表記ゆれ','頻出単語'];
+const informal = new Map(Object.entries({
+ 'すごく':'非常に','すごい':'非常に／著しい','めっちゃ':'非常に','めちゃくちゃ':'非常に',
+ 'ちゃんと':'適切に','やっぱり':'やはり','たぶん':'おそらく','けれども':'しかし',
+ 'だけど':'しかし','けど':'が','いっぱい':'多く','ちょっと':'少し','とっても':'非常に',
+ 'いろんな':'さまざまな','いろいろな':'さまざまな','なんとなく':'理由を具体的に',
+ 'というか':'より正確には','っていう':'という','じゃない':'ではない','だと思う':'と考える',
+ 'してる':'している','だから':'そのため','なので':'そのため','でも':'しかし','なんか':'表現を具体的に'
+}));
+const colloquial = new RegExp([...informal.keys()].sort((a,b)=>b.length-a.length).join('|'),'gu');
+const hiddenNames = new Map([[0x200b,'ゼロ幅スペース'],[0x200c,'ゼロ幅非接合子'],[0x200d,'ゼロ幅接合子'],[0xfeff,'BOM'],[0xad,'ソフトハイフン'],[0xa0,'改行なしスペース'],[0x2060,'単語結合子'],[0x3000,'全角空白']]);
+const invisible = /[\p{Cf}\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00a0\u034f\u2000-\u200a\u2028\u2029\u202f\u205f\u2800]/gu;
+
+const groups=[
+ ['車いす','車椅子','車イス'],['子供','子ども','こども'],['障がい','障害'],['人々','人びと'],
+ ['さまざま','様々'],['および','及び'],['すべて','全て'],['例えば','たとえば'],['既に','すでに'],
+ ['わかる','分かる','解る'],['分かった','わかった'],['できる','出来る'],['行う','行なう'],['行った','行なった'],
+ ['あらかじめ','予め'],['さらに','更に'],['とくに','特に'],['ほとんど','殆ど'],['したがって','従って'],
+ ['ひとつ','一つ','1つ','１つ'],['ふたつ','二つ','2つ','２つ'],['取り組み','取組み','取組'],
+ ['ユーザー','ユーザ'],['コンピューター','コンピュータ'],['データ','データー'],['サーバー','サーバ'],
+ ['インターフェース','インタフェース','インターフェイス'],['ウェブ','Web','WEB','web'],['スマートフォン','スマホ'],
+ ['コミュニケーション','コミニュケーション'],['シミュレーション','シュミレーション'],['ソフトウェア','ソフトウエア']
+];
+const rules=groups.map(g=>new RegExp([...g].sort((a,b)=>b.length-a.length).join('|'),'gu'));
+function variants(s){
+ const rows=[];
+ for(const rule of rules){
+   const seen=new Map(),hits=[];
+   for(const m of s.matchAll(rule)){
+     const w=m[0];hits.push(m);seen.set(w,(seen.get(w)||0)+1);
+   }
+   if(seen.size<2)continue;
+   const title=Array.from(seen,([w,n])=>w+' '+n+'回').join(' ／ ');
+   for(const m of hits)rows.push({title,pos:m.index,len:m[0].length});
+ }
+ return rows.sort((a,b)=>a.pos-b.pos);
+}
+const stop=new Set('こと もの これ それ ため よう する なる いる ある できる また その この から まで です ます である について など および より した ない そして しかし では という による ために れる られる いる いう ところ あっ あり なっ おり さ れ でし まし'.split(' '));
+const seg=typeof Intl.Segmenter==='function'?new Intl.Segmenter('ja',{granularity:'word'}):null;
+function rankWords(s){
+ const found=new Map();
+ function accept(w,pos){
+   const key=w.normalize('NFKC').toLowerCase();
+   if(key.length<2||stop.has(key)||!/\p{L}/u.test(key))return;
+   if(!found.has(key))found.set(key,{word:w,hits:[]});
+   found.get(key).hits.push({pos,len:w.length});
+ }
+ if(seg){for(const t of seg.segment(s))if(t.isWordLike)accept(t.segment,t.index)}
+ else for(const m of s.matchAll(/[\p{Script=Han}]+|[ァ-ヶー]+|[a-zA-Zａ-ｚＡ-Ｚ]+/gu))accept(m[0],m.index);
+ return [...found.values()].filter(x=>x.hits.length>1).sort((a,b)=>b.hits.length-a.hits.length).slice(0,20);
+}
+function count(s){return Array.from(s).length}
+function goalUpdate(){
+ const n=$('basis').value==='all'?results.all:results.trim;
+ const goal=Number($('goal').value),ok=Number.isInteger(goal)&&goal>0&&goal<=99999999;
+ $('meter').hidden=!ok;
+ $('meter').value=ok?Math.min(n/goal*100,100):0;
+ const pct=ok?Math.floor(n*1000/goal)/10:0;
+ $('goalText').textContent=(ok?pct+'% ・ '+(n===goal?'達成':n<goal?'あと'+format.format(goal-n)+'字':format.format(n-goal)+'字超過'):$('goal').value?'　目標は正の整数で入力':'');
+}
+function lengthLimit(){const v=Number($('limit').value);return Number.isInteger(v)&&v>0&&v<=99999?v:80}
+function analyze(text){
+ const long=[],limit=lengthLimit();
+
+ const repeated=[],styles=[],spoken=[],hidden=[],buckets=new Map(),byPhrase=new Map();
+ let polite=0,plain=0,no=0;
+ function record(key,row){
+   row.sentence=no;
+   if(!buckets.has(key))buckets.set(key,[]);
+   buckets.get(key).push(row);
+ }
+ for(const m of text.matchAll(invisible)){
+   const code=m[0].codePointAt(0);
+   hidden.push({pos:m.index,len:m[0].length,title:(hiddenNames.get(code)||'特殊な空白・制御文字')+'　U+'+code.toString(16).padStart(4,'0').toUpperCase(),zero:true});
+ }
+ for(const m of text.matchAll(/[^。！？!?\n．]+(?:．(?=[０-９0-9])[^。！？!?\n．]+)*[。．！？!?]*/gu)){
+   const v=m[0].trim();
+   if(!v)continue;
+   const start=m.index+m[0].indexOf(v),prefix='第'+(++no)+'文　';
+   const size=count(v);
+   if(size>limit)long.push({pos:start,len:v.length,title:prefix+size+'字 ／ 目安より'+(size-limit)+'字超過'});
+   const end=v.replace(/[。．！？!?]+$/u,'').replace(/[」』）”】\s\u200b\ufeff]+$/u,'');
+   if(v.replace(/[。．！？!?]+$/u,'').length>=4){
+     if(!byPhrase.has(v))byPhrase.set(v,[]);
+     byPhrase.get(v).push({pos:start,len:v.length,title:prefix+'同じ文',sentence:no});
+   }
+   const a=end.match(/(?:ませんでした|ございました|ありません|でしょう|ましょう|ください|でした|ました|ません|です|ます)(?:ね|よ)?$/u);
+   const b=end.match(/(?:であった|ではない|であろう|である|だった|だろう|ている|ていた|られた|られる|できる|された|となる|かった|ない|した|する|ある|いる|なる|考える|思う|わかる|分かる|示す|だ|高い|低い|大きい|小さい|多い|少ない|良い|難しい|わかった|分かった|述べた|示した|行った|行う|考えた|いえる|言える|見られた|求めた|調べた|得た|認めた|感じた|必要だ)$/u);
+   const ending=a||b;
+   if(ending){
+     if(a)polite++;else plain++;
+     styles.push({pos:start+ending.index,len:ending[0].length,title:prefix+(a?'です・ます調':'だ・である調'),polite:!!a});
+   }
+   for(const hit of v.matchAll(colloquial)){
+     const w=hit[0];
+     if(['でも','だから','なので','なんか'].includes(w)&&hit.index!==0)continue;
+     if(w==='でも'&&/^でもの/.test(v))continue;
+     spoken.push({pos:start+hit.index,len:w.length,title:prefix+w+' → '+informal.get(w)});
+   }
+   const head=v.match(/^(また|しかし|そして|さらに|一方で|一方|したがって|そのため|つまり|以上より|このように|そこで|なお|例えば|よって|これにより)(?=[、，, 　])/u);
+   const tail=end.match(/(?:と考えられる|と考える|と考えます|と思います|と思う|ことがわかった|ことが分かった|が明らかになった|ことができる|である|となった|といえる|と言える|が示された|といった|について述べる)$/u);
+   for(const h of [head,tail])if(h)record(h[0],{pos:start+h.index,len:h[0].length,title:prefix+'「'+h[0]+'」'});
+   for(const h of v.matchAll(/において|に対して|については|について|によって|ということ|に関して|を行った|と考えられる|であること/gu)){
+     if(tail && h.index===tail.index)continue;
+     record(h[0],{pos:start+h.index,len:h[0].length,title:prefix+'「'+h[0]+'」'});
+   }
+   for(const h of v.matchAll(/(という|ことが|ことを|する|した|ます|です|ため|また|が|を|は|に|の|で|と)\1+/gu)){
+     if(/^(とと|でで|のの)$/.test(h[0]))continue;
+     repeated.push({pos:start+h.index,len:h[0].length,title:prefix+'連続する「'+h[0]+'」'});
+   }
+ }
+ const duplicateSentences=new Set();
+ for(const rows of byPhrase.values())if(rows.length>1)for(const r of rows){
+   duplicateSentences.add(r.sentence);repeated.push({...r,title:r.title+' × '+rows.length});
+ }
+ for(const rows of buckets.values())if(rows.length>1){
+   let nearby=rows.filter((r,i)=>[rows[i-1],rows[i+1]].some(t=>t&&Math.abs(t.sentence-r.sentence)<=2));
+   for(const r of nearby)if(!duplicateSentences.has(r.sentence))repeated.push({...r,title:r.title+'　近くで反復'});
+ }
+ repeated.sort((a,b)=>a.pos-b.pos);
+ const mixed=!!(plain&&polite);
+ const styleName=mixed?'混在':polite?'です・ます調':plain?'だ・である調':'判定保留';
+ const rows=[repeated,styles,spoken,hidden,long,variants(text),[]];
+ return {rows,values:rows.map((r,i)=>!text?'—':i===1?styleName:r.length+'件'),mixed,
+ hints:['同じ文、近い文で繰り返す接続詞・文末、連続した助詞などの候補です。','です・ます調 '+polite+'文 ／ だ・である調 '+plain+'文。文末からの推定です。引用や見出しも含む場合があります。','言い換えの候補です。文脈に合わせて確認してください。','特殊な空白や制御文字を表示します。絵文字などに必要な文字も含まれます。','目安は'+limit+'字。句点なども含み、改行でも区切ります。選ぶと該当する一文を強調します。','辞書にある表記の混在を表示します。引用や固有名詞の違いも含むため、変更は任意です。','全文から2文字以上で2回以上の語を最大20件表示。よく使う助詞などは除外しています。押すたびに次の出現箇所へ移動します。' ]};
+}
+const buttons=[];
+const tabs=$('tabs'),list=$('list'),mirror=$('mirror');
+let opened=-1,results,shown=20;
+function make(tag,text,cls){
+ const e=document.createElement(tag);
+ e.textContent=text;
+ if(cls)e.className=cls;
+ return e;
+}
+function resetMark(){
+ mirror.replaceChildren();
+ $('release').hidden=$('prev').hidden=$('next').hidden=true;
+ $('note').textContent='';
+ for(const b of list.querySelectorAll('.selected'))b.classList.remove('selected');
+}
+function jump(r,button){
+ resetMark();
+ button.classList.add('selected');
+ const s=input.value,mark=make('mark',s.slice(r.pos,r.pos+r.len),r.zero?'zero':'');
+ mirror.append(s.slice(0,r.pos),mark,s.slice(r.pos+r.len)+'\n');
+ input.setSelectionRange(r.pos,r.pos);
+ const rect=mark.getBoundingClientRect();
+ input.scrollTop=mirror.scrollTop+rect.top-mirror.getBoundingClientRect().top-Math.max(12,(input.clientHeight-rect.height)/2);
+ mirror.scrollTop=input.scrollTop;
+ $('note').textContent=r.title;
+ if(opened===4 && results.rows[4].length>1){
+   const all=results.rows[4],i=all.indexOf(r);
+   $('note').textContent=(i+1)+' / '+all.length+'　'+r.title;
+   $('prev').hidden=$('next').hidden=false;
+   $('prev').disabled=i===0;$('next').disabled=i===all.length-1;
+   const move=j=>{
+     if(j>=shown){shown+=20;render()}
+     jump(all[j],list.children[j+1]);
+   };
+   $('prev').onclick=()=>move(i-1);
+   $('next').onclick=()=>move(i+1);
+ }
+ $('release').hidden=false;
+ $('area').scrollIntoView({block:'center'});
+}
+
+function ranking(){
+ const ranked=results.ranking??=rankWords(input.value);
+ const box=make('div','');box.id='ranking';
+ if(!ranked.length)box.append(make('p','繰り返し使われた単語はありません。'));
+ ranked.forEach(({word,hits},i)=>{
+   const b=make('button','','find'),name=make('b',word),bar=make('i',''),n=make('em',hits.length+'回');
+   bar.style.width=(hits.length/ranked[0].hits.length*100)+'%';
+   name.append(bar);b.append(make('span',String(i+1)),name,n);
+   let cursor=0;
+   b.onclick=()=>{const title='「'+word+'」 '+(cursor+1)+' / '+hits.length; jump({...hits[cursor],title},b);cursor=(cursor+1)%hits.length};
+   box.append(b);
+ });
+ list.append(box);
+}
+function render(){
+ buttons.forEach((btn,i)=>{
+   btn.lastChild.textContent=results.values[i];
+   btn.classList.toggle('hit',i===1?results.mixed:results.rows[i].length>0);
+   btn.setAttribute('aria-expanded',String(i===opened));
+ });
+ list.hidden=opened<0;
+ list.replaceChildren();
+ if(opened<0)return;
+ buttons[opened].after(list);
+ list.append(make('p',results.hints[opened]));
+ if(opened===6){ranking();return}
+ const rows=results.rows[opened],s=input.value;
+ if(!rows.length)list.append(make('p',!s?'文章を入力してください。':opened===1?'判定できる文末がありません。':'該当箇所はありません。'));
+ for(const r of rows.slice(0,shown)){
+   const b=make('button',r.title,'find'),span=make('span','');
+   const before=s.slice(Math.max(0,r.pos-22),r.pos).split('\n').pop();
+   const after=s.slice(r.pos+r.len,r.pos+r.len+22).split('\n')[0];
+   const match=opened===4?s.slice(r.pos,r.pos+r.len):r.zero?'［ここ］':s.slice(r.pos,r.pos+Math.min(r.len,150))+(r.len>150?'…':'');
+   if(opened===4)span.append(make('em',match));else span.append(before,make('em',match),after);
+   b.append(span);
+   b.onclick=()=>jump(r,b);
+   list.append(b);
+ }
+ if(rows.length>shown){
+   const more=make('button','さらに表示（残り'+(rows.length-shown)+'件）');
+   more.id='more';more.onclick=()=>{resetMark();shown+=20;render()};
+   list.append(more);
+ }
+}
+categories.forEach((name,i)=>{
+ const b=make('button','');
+ const glyph=make('span','','glyph');
+ const paths=['M4 10V8q0-3 3-3h13m-4-4 4 4-4 4M20 14v2q0 3-3 3H4m4 4-4-4 4-4','M3 6V4h18v2M12 4v16m-4 0h8','M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M7 9h10M7 13h6','M3 3l18 18M4 8l-2 4q5 8 13 6m5-3 2-3q-4-8-13-6m1 4a3 3 0 0 0 4 4','M3 5h18M3 10h18M3 15h18M3 20h10','M3 7h13l-4-4m4 4-4 4M21 17H8l4-4m-4 4 4 4','M5 20V10m7 10V4m7 16v-6'];
+ glyph.style.background=['#007aff','#5856d6','#26ad62','#8e8e93','#f79016','#ab52de','#009fbe'][i];
+ glyph.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[i]+'"/></svg>';
+ b.append(glyph,make('span',name));buttons.push(b);
+ b.append(make('b','—'));
+ b.setAttribute('aria-controls','list');
+ b.onclick=()=>{resetMark();opened=opened===i?-1:i;shown=20;render();list.scrollTop=0;if(opened>=0&&b.getBoundingClientRect().top>window.innerHeight-200)b.scrollIntoView({block:'start'})};
+ tabs.append(b);
+});
+input.onscroll=()=>{mirror.scrollTop=input.scrollTop};
+$('release').onclick=resetMark;
+function update() {
+  resetMark();
+  results=analyze(input.value);
+  results.values[6]='ランキング';
+  $('copy').disabled=!input.value;
+  $('demo').hidden=!!input.value;
+  shown=20;
+  if(!input.value)opened=-1;
+  render();
+  let all = 0, nonSpace = 0;
+  for (const char of input.value) {
+    all++;
+    if (!/\s/u.test(char)) nonSpace++;
+  }
+  results.all=all;results.trim=nonSpace;goalUpdate();
+  compact.textContent = format.format(nonSpace);
+  total.textContent = format.format(all);
+  clearButton.disabled = all === 0;
+}
+
+$('goal').oninput=$('basis').onchange=goalUpdate;
+$('limit').onchange=()=>{$('limit').value=lengthLimit();update()};
+$('demo').onclick=()=>{
+ if(input.value)return;
+ input.value='大学図書館の利用について\n大学図書館では、学生が静かに学習できる環境が重要である。また、グループで意見を交わす場所も必要である。また、予約ができるのはすごく便利です。\n利用者への聞き取りでは、コンピューターを使って資料を検索する学生と、自分のコンピュータを持ち込んで課題に取り組む学生の双方から、電源を備えた席を増やしてほしいという意見が寄せられた。\n今後は、時間帯ごとの利用\u200b状況も調べたい。';
+ update();
+};
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(input.value);$('note').textContent='コピーしました。'}
+ catch{input.select();$('note').textContent=document.execCommand('copy')?'コピーしました。':'選択した文章をコピーしてください。'}
+};
+input.addEventListener('input', update);
+window.addEventListener('pageshow', update);
+clearButton.addEventListener('click', () => {
+  if (input.value && confirm('入力した文章をすべて消しますか？')) {
+    input.value = '';
+    update();
+    input.focus();
+  }
+});
+update();
+</script>
+</body>
+</html>
