@@ -2,8 +2,10 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WB8g4+L/j4ui7XUTiHWrulmjkxRnQFutL2kmbgUhkCs='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
+
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+
 <title>Text Lens｜文字数・文章チェック</title>
 <style>
 :root{color-scheme:light dark;--page:#f5f5f7;--card:#fff;--ink:#1d1d1f;--sub:#68686f;--line:#e7e7ec;--blue:#0066cc;--soft:#edf5ff;--row:#f2f2f7;--mark:#ffd34f66;--glass:#ffffffbd}
@@ -343,7 +345,13 @@ categories.forEach((name,i)=>{
  const glyph=make('span','','glyph');
  const paths=['M4 10V8q0-3 3-3h13m-4-4 4 4-4 4M20 14v2q0 3-3 3H4m4 4-4-4 4-4','M3 6V4h18v2M12 4v16m-4 0h8','M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2M7 9h10M7 13h6','M3 3l18 18M4 8l-2 4q5 8 13 6m5-3 2-3q-4-8-13-6m1 4a3 3 0 0 0 4 4','M3 5h18M3 10h18M3 15h18M3 20h10','M3 7h13l-4-4m4 4-4 4M21 17H8l4-4m-4 4 4 4','M5 20V10m7 10V4m7 16v-6'];
  glyph.style.background=['#007aff','#5856d6','#26ad62','#8e8e93','#f79016','#ab52de','#009fbe'][i];
- glyph.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[i]+'"/></svg>';
+function svgNode(tag,attrs){
+ const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+ for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+ return node
+}
+ const badgeSvg=svgNode('svg',{width:20,height:20,viewBox:'0 0 24 24',fill:'none',stroke:'white','stroke-width':2,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'});
+ badgeSvg.append(svgNode('path',{d:paths[i]}));glyph.append(badgeSvg);
  b.append(glyph,make('span',name));buttons.push(b);
  b.append(make('b','—'));
  b.setAttribute('aria-controls','list');
