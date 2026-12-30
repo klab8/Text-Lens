@@ -2,11 +2,22 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-WB8g4+L/j4ui7XUTiHWrulmjkxRnQFutL2kmbgUhkCs='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Z0ypk18uynXNDV2/ZTmu8RZwJ7bl02zBBXMNmA7SOHI='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
 
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
-<title>Text Lens｜文字数・文章チェック</title>
+<title>Text Lens｜文字数カウント・文章チェック | KLAB8</title>
+<meta name="description" content="空白や改行を含む文字数と除いた文字数を同時に確認。レポートの目標字数に合わせて、端末内で文章をチェックできます。">
+<link rel="canonical" href="https://klab8.github.io/Text-Lens/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:site_name" content="KLAB8">
+<meta property="og:title" content="Text Lens｜文字数カウント・文章チェック | KLAB8">
+<meta property="og:description" content="空白や改行を含む文字数と除いた文字数を同時に確認。レポートの目標字数に合わせて、端末内で文章をチェックできます。">
+<meta property="og:url" content="https://klab8.github.io/Text-Lens/">
+<meta property="og:image" content="https://klab8.github.io/icon-512.png">
+<meta property="og:image:alt" content="KLAB8">
+<meta name="twitter:card" content="summary">
 <style>
 :root{color-scheme:light dark;--page:#f5f5f7;--card:#fff;--ink:#1d1d1f;--sub:#68686f;--line:#e7e7ec;--blue:#0066cc;--soft:#edf5ff;--row:#f2f2f7;--mark:#ffd34f66;--glass:#ffffffbd}
 @media(prefers-color-scheme:dark){:root{--page:#000;--card:#1c1c1e;--sub:#adadb5;--ink:#f5f5f7;--line:#39393e;--blue:#68afff;--soft:#153356;--row:#2c2c2e;--glass:#19191bc9}}
@@ -86,6 +97,18 @@ summary::-webkit-details-marker{display:none}
 @media(max-width:850px){main{grid-template-columns:1fr;max-width:670px;margin:16px auto}#workspace{position:static}header{height:58px}header strong{font-size:20px}.title{margin-bottom:7px}h1,h2{font-size:21px}.counts{padding:16px 0}.card{border-radius:19px}#goalBox{padding:10px 14px}textarea,#mirror{height:clamp(210px,32svh,380px);padding:15px 17px;font-size:16px}footer{margin:12px 0 17px}#tabs>button{padding:12px 16px}#goalText{margin:0}.line{justify-content:space-between;gap:6px}nav{padding:8px 10px}nav button{padding:6px 9px}#note:not(:empty){flex-basis:100%}#tabs>button{gap:9px}}
 @media(max-height:750px){#workspace{position:static}}
 </style>
+<style>button.kl-share,#kl-links :is(a,button){display:inline-flex;align-items:center;justify-content:center;min-height:34px;width:auto;height:auto;padding:7px 12px;border:1px solid #414639;border-radius:99px;background:#191b16;color:#e0ff72;font:700 13px/1.4 sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;letter-spacing:0}
+#kl-links{position:fixed;inset:0;margin:auto;width:min(390px,92vw);box-sizing:border-box;max-height:90dvh;overflow:auto;padding:22px;background:white;color:#191b16;border:1px solid #65715a;border-radius:16px;text-align:left;font:15px/1.6 sans-serif;z-index:100}
+#kl-links:not([open]),#kl-links [hidden]{display:none!important}
+#kl-links::backdrop{background:#101410aa}
+#kl-links>button:first-child{float:right}
+#kl-links h2{font:700 19px/34px sans-serif;color:#171915;margin:0}
+#kl-links p{font:14px/1.5 sans-serif;color:#393d35;margin:12px 0}
+#kl-links input{display:block;box-sizing:border-box;width:100%;height:auto;padding:9px;font:14px/1.4 sans-serif;color:#171915;background:#f3f5ee;border:1px solid #727868;border-radius:6px}
+#kl-links>div{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#kl-links canvas{position:static;display:block;width:100%;height:auto;max-width:100%;border-radius:10px;margin:12px 0}
+#kl-links :focus-visible,button.kl-share:focus-visible{outline:3px solid #4380db;outline-offset:2px}
+@media print{button.kl-share,#kl-links{display:none!important}}</style>
 </head>
 <body>
 <header>
@@ -401,6 +424,38 @@ clearButton.addEventListener('click', () => {
   }
 });
 update();
+
+// KLAB8 public links. No input or result is included in a share URL.
+;(()=>{
+ const host=document.querySelector('footer');
+ if(!host)return;
+ const url=document.querySelector('link[rel="canonical"]').href;
+ const name=document.title.split(/[｜|]/)[0].trim();
+ const make=(tag,label,parent)=>{
+  const el=document.createElement(tag);
+  el.textContent=label;
+  if(tag==='button')el.type='button';
+  parent.append(el);return el
+ };
+ const open=make('button','URLを共有',host);
+ open.className='kl-share';open.setAttribute('aria-haspopup','dialog');
+ const box=make('dialog','',document.body);
+ box.id='kl-links';box.setAttribute('aria-labelledby','kl-title');
+ const close=make('button','閉じる',box);close.onclick=()=>box.close();
+ make('h2','公開URLを共有',box).id='kl-title';
+ make('p','入力内容や結果は共有されません。',box);
+ const field=make('input','',box);field.readOnly=true;field.value=url;field.setAttribute('aria-label','公開URL');
+ const row=make('div','',box);
+ const copy=make('button','コピー',row);
+ for(const [label,prefix] of [['X','https://twitter.com/intent/tweet?url='],['LINE','https://social-plugins.line.me/lineit/share?url=']]){
+  const a=make('a',label,row);a.href=prefix+encodeURIComponent(url);a.target='_blank';a.rel='noopener noreferrer'
+ }
+ const status=make('p','',box);status.setAttribute('role','status');
+ copy.onclick=async()=>{try{await navigator.clipboard.writeText(url);status.textContent='コピーしました。'}catch{field.select();status.textContent='選択したURLをコピーしてください。'}};
+ const show=()=>{status.textContent='';box.showModal()};
+ open.onclick=show;
+
+})();
 </script>
 </body>
 </html>
